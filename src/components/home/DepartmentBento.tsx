@@ -39,9 +39,13 @@ function Panel({ d, i }: { d: BentoDept; i: number }) {
       aria-labelledby={`dept-${d.slug}`}
       onPointerLeave={() => setActive(null)}
     >
+     <div className="dept__inner">
       <div className="dept__top mono">
         <span className="dept__no">{pad(i + 1)} / Department</span>
-        <span className="dept__count"><span data-measure>{d.count}</span> products</span>
+        <span className="dept__count">
+          <span data-measure>{d.count}</span> products
+          <svg className="dept__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+        </span>
       </div>
 
       <div className="dept__head">
@@ -94,10 +98,7 @@ function Panel({ d, i }: { d: BentoDept; i: number }) {
         ))}
       </ul>
 
-      <span className="dept__cta" aria-hidden="true">
-        Shop {d.name}
-        <svg viewBox="0 0 24 24"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
-      </span>
+     </div>
     </article>
   );
 }
