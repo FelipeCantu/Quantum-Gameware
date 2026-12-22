@@ -30,6 +30,8 @@ function Panel({ d, i }: { d: BentoDept; i: number }) {
   const first = d.leaves.find((l) => d.plates.some((p) => p.leaf === l.slug)) ?? d.leaves[0];
   const [active, setActive] = useState<string | null>(null);
   const shown = d.leaves.find((l) => l.slug === active) ?? first;
+  // Only dim the rig when the category in focus has a plate to bring forward.
+  const lit = active && d.plates.some((p) => p.leaf === active) ? active : null;
 
   return (
     <article
@@ -60,7 +62,7 @@ function Panel({ d, i }: { d: BentoDept; i: number }) {
           {d.plates.map((p, n) => (
             <span
               key={p.src}
-              className={`dept__plate ${active === p.leaf ? 'is-front' : ''} ${active && active !== p.leaf ? 'is-back' : ''}`}
+              className={`dept__plate ${lit === p.leaf ? 'is-front' : ''} ${lit && lit !== p.leaf ? 'is-back' : ''}`}
               style={{ '--n': n } as React.CSSProperties}
             >
               <span className="dept__float">
