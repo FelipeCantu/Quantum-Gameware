@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { getProducts } from '../sanity/lib/queries';
 import type { Product } from '@/types';
 import Hero from '@/components/home/Hero';
-import CategoryIndex from '@/components/home/CategoryIndex';
+import DepartmentBento, { type BentoDept } from '@/components/home/DepartmentBento';
 import ProductGrid from '@/components/ProductGrid';
 import { brandCount, hasPhoto } from '@/lib/catalog';
-import { catalogTree } from '@/data/taxonomy';
+import { catalogTree, leafSlug } from '@/data/taxonomy';
 import { site } from '@/data/site';
 
 export const revalidate = 60;
@@ -28,6 +28,33 @@ export default async function Home() {
   const tree = catalogTree(products);
   const leafCount = tree.reduce((n, d) => n + d.leaves.length, 0);
 
+  // Departments section: per department, up to four real photos (one per category first, then the
+  // rest of the department's photographed gear) and each category's lowest price.
+  const withPhoto = products.filter((p) => typeof p.image === 'string' && p.image.length > 0);
+  const depts: BentoDept[] = tree.map((d) => {
+    const inDept = withPhoto.filter((p) => d.leaves.some((l) => l.slug === leafSlug(p)));
+    const plates: BentoDept['plates'] = [];
+    const take = (p: Listed) => {
+      if (plates.length < 4 && !plates.some((x) => x.src === p.image)) plates.push({ src: p.image, leaf: leafSlug(p) ?? '' });
+    };
+    d.leaves.forEach((l) => {
+      const pick = inDept.find((p) => leafSlug(p) === l.slug && p.isFeatured) ?? inDept.find((p) => leafSlug(p) === l.slug);
+      if (pick) take(pick);
+    });
+    inDept.forEach(take);
+    return {
+      slug: d.slug,
+      name: d.name,
+      blurb: d.blurb,
+      count: d.count,
+      plates,
+      leaves: d.leaves.map((l) => {
+        const prices = products.filter((p) => leafSlug(p) === l.slug && p.price > 0).map((p) => p.price);
+        return { name: l.name, slug: l.slug, count: l.count, from: prices.length ? Math.min(...prices) : undefined };
+      }),
+    };
+  });
+
   const facts = [
     { value: String(products.length), label: 'products in the catalog' },
     { value: String(brandCount(products)), label: 'brands, from Logitech to Herman Miller' },
@@ -39,12 +66,19 @@ export default async function Home() {
     <>
       <Hero />
 
-      <section className="section section--tight" aria-labelledby="index-title">
-        <div className="section-head">
-          <h2 id="index-title" className="section-head__title" data-split="lines">Everything for the desk</h2>
-          <p className="section-head__text">Four departments, every category with what is in it right now. Pick one to see the gear.</p>
+      <section className="section section--tight depts-section" aria-labelledby="index-title">
+        <div className="depts-head">
+          <div className="section-head">
+            <h2 id="index-title" className="section-head__title" data-split="lines">Everything for the desk</h2>
+            <p className="section-head__text">Four departments, every category with what is in it right now. Pick one to see the gear.</p>
+          </div>
+          <dl className="depts-head__spec mono">
+            <div><dt>Departments</dt><dd data-measure>{String(tree.length).padStart(2, '0')}</dd></div>
+            <div><dt>Categories</dt><dd data-measure>{String(leafCount).padStart(2, '0')}</dd></div>
+            <div><dt>In the catalog</dt><dd data-measure>{products.length}</dd></div>
+          </dl>
         </div>
-        <CategoryIndex groups={tree} />
+        <DepartmentBento depts={depts} />
       </section>
 
       {featured.length > 0 && (
